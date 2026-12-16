@@ -1,6 +1,7 @@
 # Spec: decode HTML entities in add-on metadata text
 
-Status: **draft, awaiting approval**. No source files have been changed.
+Status: **approved and implemented** in commit `b0da7093b` on branch `fix/decode-html-entities-addon-meta`.
+Test results are in [TEST-REPORT.md](TEST-REPORT.md). Section 10 lists where the code differs from this spec.
 
 ## 1. Summary
 
@@ -247,7 +248,17 @@ runs on Kotlin/Native, which the no-`java.*` rule depends on.
 
 No UI, platform source set, Swift or build-script changes.
 
-## 9. Open questions
+## 9. Open questions (resolved by the implementation)
+
+| # | Question | Resolution in the code |
+|---|---|---|
+| 1 | `&nbsp;` | Decodes to a regular space (U+0020), as recommended |
+| 2 | Named-entity list | Short list of 45 entries, not the full HTML5 table |
+| 3 | Embedded stream text | Left raw; a test pins this. Still a possible follow-up |
+| 4 | Media-server mappers | Out of scope, unchanged |
+| 5 | Subtitle parsers | Unchanged. Switching them to the helper is still a possible follow-up |
+
+### Original questions
 
 1. **`&nbsp;`:** should it decode to a regular space (recommended, for initials and dedupe) or keep a true U+00A0?
 2. **Named-entity list:** is the short list of about 40 entries (basic five, nbsp, typographic and common accented
@@ -257,3 +268,22 @@ No UI, platform source set, Swift or build-script changes.
 4. **Media-server mappers** (Plex/Jellyfin/Emby/Silo): keep them out of scope (recommended), or apply the helper defensively?
 5. **Subtitle parsers:** switch them to the new helper in a follow-up PR (this would fix `&apos;`, numeric entities and
    the `&amp;lt;` double-decode there), or leave them as they are?
+
+## 10. Implementation notes (differences from this spec)
+
+Found during the test review (see [TEST-REPORT.md](TEST-REPORT.md), "Deviations and observations"):
+
+1. **`decodeHtmlEntitiesOrNull()` (section 4.1) was not added.** Nothing needs it, because `text()` uses
+   `string(name)?.decodeHtmlEntities()`. Only `String.decodeHtmlEntities()` exists.
+2. **`HomeCatalogParser` genres stay raw**, as this spec scoped it. Catalog genres can still show on the home hero and
+   poster hover preview when details are missing, so a genre like `Action &amp; Adventure` would show raw there. This is
+   a candidate for a follow-up.
+3. **Blank-after-decode entries are dropped.** A catalog item whose `name` decodes to blank (for example `"&nbsp;"`) is
+   skipped, as are cast, genre and crew entries that decode to whitespace. Tests cover this.
+4. **Numeric references past the digit caps stay raw**, including zero-padded ones such as `&#00000039;`, as section
+   4.1 chose. Browsers would decode them.
+
+### Tests
+
+54 tests across the three classes pass on desktop JVM (HtmlEntitiesTest 18, MetaDetailsParserTest 27,
+HomeCatalogParserTest 9). Android host and iOS tests have not been run yet; the test report explains how to run them.

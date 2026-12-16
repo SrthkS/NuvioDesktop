@@ -1,6 +1,6 @@
 # Test report: decode HTML entities in add-on metadata text
 
-Branch: `fix/decode-html-entities-addon-meta` (uncommitted working tree). Date: 2026-12-07.
+Branch: `fix/decode-html-entities-addon-meta` (tested on the working tree before commit `b0da7093b`). Date: 2026-12-07.
 
 ## Verdict
 
